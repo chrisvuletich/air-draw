@@ -1,4 +1,5 @@
 import cv2 as cv
+import mediapipe as mp
 
 def open_camera():
     camera = cv.VideoCapture(0)
@@ -10,6 +11,9 @@ def open_camera():
 
 def main():
     camera = open_camera()
+    detector = mp.tasks.vision.HandLandmarker.create_from_model_path(
+        "hand_landmarker.task"
+    )
     while True:
 
         ret, frame = camera.read()
@@ -18,10 +22,8 @@ def main():
             print("Can not get video stream (frame). Exiting......")
             break
 
-        print(frame[0,0])
-        frame[100:150, 100:150] = [0, 0, 255]
-
         frame = cv.flip(frame, 1)
+        rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
 
         # Display the frame
         cv.imshow('frame', frame)
