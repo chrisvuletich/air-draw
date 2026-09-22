@@ -18,6 +18,10 @@ def main():
             print("Can not get video stream (frame). Exiting......")
             break
 
+        print(frame[0,0])
+        frame[100:150, 100:150] = [0, 0, 255]
+
+        frame = cv.flip(frame, 1)
 
         # Display the frame
         cv.imshow('frame', frame)
