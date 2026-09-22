@@ -9,6 +9,12 @@ def open_camera():
     
     return camera
 
+def draw_landmarks(frame, landmark, width, height):
+    x = int(landmark.x * width)
+    y = int(landmark.y * height)
+    cv.circle(frame, (x, y), 8, (0, 255, 0), -1)
+    return x, y
+
 def main():
     camera = open_camera()
     detector = mp.tasks.vision.HandLandmarker.create_from_model_path(
@@ -28,13 +34,25 @@ def main():
 
         result = detector.detect(mp_image)
         if result.hand_landmarks:
-            wrist = result.hand_landmarks[0][8] # second selects landmark
+            wrist = result.hand_landmarks[0][0] # second selects landmark
+            index_tip = result.hand_landmarks[0][8] # index finger
+            thumb_tip = result.hand_landmarks[0][4] # thumb
             height, width, channels = frame.shape
 
-            x = int(wrist.x * width)
-            y = int(wrist.y * height)
-            print("shape:", frame.shape, "wrist:", wrist.x, wrist.y, "pixels:", x, y) 
-            cv.circle(frame, (x, y), 8, (0, 255, 0), -1)
+            draw_landmarks(frame, wrist, width, height)
+            draw_landmarks(frame, thumb_tip, width, height)
+            draw_landmarks(frame, index_tip, width, height)
+
+            thumb_x, thumb_y = draw_landmarks(frame, thumb_tip, width, height)
+            index_x, index_y = draw_landmarks(frame, index_tip, width, height)
+
+            dx = index_x - thumb_x
+            dy = index_y - thumb_y
+            distance = (dx**2 + dy**2)**0.5 # pythagorean theorem to find the hypotenuse
+            #print(distance)
+
+            pinching = distance < 60
+            print(pinching)
 
         # Display the frame
         cv.imshow('frame', frame)
