@@ -24,6 +24,17 @@ def main():
 
         frame = cv.flip(frame, 1)
         rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+
+        result = detector.detect(mp_image)
+        if result.hand_landmarks:
+            wrist = result.hand_landmarks[0][0]
+            height, width, channels = frame.shape
+
+            x = int(wrist.x * width)
+            y = int(wrist.y * height)
+            print("shape:", frame.shape, "wrist:", wrist.x, wrist.y, "pixels:", x, y) 
+            cv.circle(frame, (x, y), 8, (0, 255, 0), -1)
 
         # Display the frame
         cv.imshow('frame', frame)
