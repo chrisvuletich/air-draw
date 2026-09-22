@@ -28,7 +28,7 @@ def main():
 
         result = detector.detect(mp_image)
         if result.hand_landmarks:
-            wrist = result.hand_landmarks[0][0]
+            wrist = result.hand_landmarks[0][8] # second selects landmark
             height, width, channels = frame.shape
 
             x = int(wrist.x * width)
