@@ -9,11 +9,13 @@ def open_camera():
     
     return camera
 
-def draw_landmarks(frame, landmark, width, height):
+def detect_landmark(landmark, width, height):
     x = int(landmark.x * width)
     y = int(landmark.y * height)
-    cv.circle(frame, (x, y), 8, (0, 255, 0), -1)
     return x, y
+
+def draw_landmark(frame, x, y, color):
+    cv.circle(frame, (x, y), 8, (color), -1)
 
 def main():
     camera = open_camera()
@@ -39,20 +41,24 @@ def main():
             thumb_tip = result.hand_landmarks[0][4] # thumb
             height, width, channels = frame.shape
 
-            draw_landmarks(frame, wrist, width, height)
-            draw_landmarks(frame, thumb_tip, width, height)
-            draw_landmarks(frame, index_tip, width, height)
-
-            thumb_x, thumb_y = draw_landmarks(frame, thumb_tip, width, height)
-            index_x, index_y = draw_landmarks(frame, index_tip, width, height)
+            wrist_x, wrist_y = detect_landmark(wrist, width, height)
+            thumb_x, thumb_y = detect_landmark(thumb_tip, width, height)
+            index_x, index_y = detect_landmark(index_tip, width, height)
 
             dx = index_x - thumb_x
             dy = index_y - thumb_y
             distance = (dx**2 + dy**2)**0.5 # pythagorean theorem to find the hypotenuse
-            #print(distance)
 
-            pinching = distance < 60
+            pinching = distance < 70  #the space between the index finger and the thumb
             print(pinching)
+
+            if pinching:
+                draw_landmark(frame, thumb_x, thumb_y, (0, 0, 255))
+                draw_landmark(frame, index_x, index_y, (0, 0, 255))
+            if not pinching:
+                draw_landmark(frame, thumb_x, thumb_y, (0, 255, 0))
+                draw_landmark(frame, index_x, index_y, (0, 255, 0))
+
 
         # Display the frame
         cv.imshow('frame', frame)
