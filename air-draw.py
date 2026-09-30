@@ -1,5 +1,6 @@
 import cv2 as cv
 import mediapipe as mp
+import numpy as np
 
 def open_camera():
     camera = cv.VideoCapture(0)
@@ -19,9 +20,19 @@ def draw_landmark(frame, x, y, color):
 
 def main():
     camera = open_camera()
+    ret, frame = camera.read()
+    if not ret:
+        print("Can not get video stream (frame). Exiting......")
+        camera.release()
+        cv.destroyAllWindows()
+        return 
+
     detector = mp.tasks.vision.HandLandmarker.create_from_model_path(
         "hand_landmarker.task"
     )
+
+    canvas = np.zeros_like(frame)
+
     while True:
 
         ret, frame = camera.read()
@@ -55,6 +66,7 @@ def main():
             if pinching:
                 draw_landmark(frame, thumb_x, thumb_y, (0, 0, 255))
                 draw_landmark(frame, index_x, index_y, (0, 0, 255))
+                draw_landmark(canvas, index_x, index_y, (255, 255, 255))
             if not pinching:
                 draw_landmark(frame, thumb_x, thumb_y, (0, 255, 0))
                 draw_landmark(frame, index_x, index_y, (0, 255, 0))
@@ -63,6 +75,10 @@ def main():
         # Display the frame
         cv.imshow('frame', frame)
         if cv.waitKey(1) == ord('q'):
+            break
+
+        cv.imshow('canvas', canvas)
+        if cv.waitKey(1) == ord('c'):
             break
 
     # When everything is finished release the camera
