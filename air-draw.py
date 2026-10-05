@@ -74,12 +74,14 @@ def main():
 
         # Display the frame
         cv.imshow('frame', frame)
-        if cv.waitKey(1) == ord('q'):
-            break
-
         cv.imshow('canvas', canvas)
-        if cv.waitKey(1) == ord('c'):
+
+        key = cv.waitKey(1)
+
+        if key == ord('q'):
             break
+        elif key == ord('c'):
+            canvas.fill(0)
 
     # When everything is finished release the camera
     camera.release()
