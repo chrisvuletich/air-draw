@@ -32,6 +32,7 @@ def main():
     )
 
     canvas = np.zeros_like(frame)
+    previous_point = None
 
     while True:
 
@@ -66,11 +67,21 @@ def main():
             if pinching:
                 draw_landmark(frame, thumb_x, thumb_y, (0, 0, 255))
                 draw_landmark(frame, index_x, index_y, (0, 0, 255))
-                draw_landmark(canvas, index_x, index_y, (255, 255, 255))
-            if not pinching:
-                draw_landmark(frame, thumb_x, thumb_y, (0, 255, 0))
-                draw_landmark(frame, index_x, index_y, (0, 255, 0))
 
+                current_point = (index_x, index_y)
+
+                if previous_point is not None:
+                    cv.line(canvas, previous_point, current_point, (255, 255, 255), 16)
+
+                else:
+                    draw_landmark(canvas, index_x, index_y, (255, 255, 255))
+
+                previous_point = current_point
+            else:  
+                previous_point = None
+
+        else:
+            previous_point = None
 
         # Display the frame
         cv.imshow('frame', frame)
@@ -82,6 +93,7 @@ def main():
             break
         elif key == ord('c'):
             canvas.fill(0)
+            previous_point = None
 
     # When everything is finished release the camera
     camera.release()
