@@ -64,12 +64,12 @@ def main():
             pinching = distance < 70  #the space between the index finger and the thumb
             print(pinching)
 
+            # Finger Colors, Index: Cyan, Thumb: magenta
+            draw_landmark(frame, index_x, index_y, (255, 255, 0))
+            draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
+
             if pinching:
-                draw_landmark(frame, thumb_x, thumb_y, (0, 0, 255))
-                draw_landmark(frame, index_x, index_y, (0, 0, 255))
-
                 current_point = (index_x, index_y)
-
                 if previous_point is not None:
                     cv.line(canvas, previous_point, current_point, (255, 255, 255), 16)
 
@@ -83,9 +83,15 @@ def main():
         else:
             previous_point = None
 
+        # copy the drawing so pointers don't leave permanent markings
+        canvas_preview = canvas.copy()
+        if result.hand_landmarks:
+            draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
+            draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
+
         # Display the frame
         cv.imshow('frame', frame)
-        cv.imshow('canvas', canvas)
+        cv.imshow('canvas', canvas_preview)
 
         key = cv.waitKey(1)
 
