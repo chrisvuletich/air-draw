@@ -33,6 +33,8 @@ def main():
 
     canvas = np.zeros_like(frame)
     previous_point = None
+    brush_color = (255, 255, 255)
+
 
     while True:
 
@@ -71,10 +73,10 @@ def main():
             if pinching:
                 current_point = (index_x, index_y)
                 if previous_point is not None:
-                    cv.line(canvas, previous_point, current_point, (255, 255, 255), 16)
+                    cv.line(canvas, previous_point, current_point, brush_color, 16)
 
                 else:
-                    draw_landmark(canvas, index_x, index_y, (255, 255, 255))
+                    draw_landmark(canvas, index_x, index_y, brush_color)
 
                 previous_point = current_point
             else:  
@@ -99,6 +101,18 @@ def main():
             break
         elif key == ord('c'):
             canvas.fill(0)
+            previous_point = None
+        elif key == ord('1'):
+            brush_color = (255, 255, 255)  # White
+            previous_point = None
+        elif key == ord('2'):
+            brush_color = (0, 0, 255)      # Red
+            previous_point = None
+        elif key == ord('3'):
+            brush_color = (0, 255, 0)      # Green
+            previous_point = None
+        elif key == ord('4'):
+            brush_color = (255, 0, 0)      # Blue
             previous_point = None
 
     # When everything is finished release the camera
