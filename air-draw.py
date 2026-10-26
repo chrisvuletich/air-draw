@@ -87,6 +87,22 @@ def main():
 
         # copy the drawing so pointers don't leave permanent markings
         canvas_preview = canvas.copy()
+
+        hovering_colors = False
+
+        if result.hand_landmarks:
+            hovering_colors = (
+                10 <= index_x <= 110
+                and 80 <= index_y <= 130
+            )
+
+        button_color = (110, 110, 110) if hovering_colors else (70, 70, 70)
+
+        # color menu button: top left corner to bottom right corner
+        cv.rectangle(canvas_preview, (10, 80), (110, 130), button_color, -1)
+
+        cv.putText(canvas_preview, 'Colors', (20, 112), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
+
         if result.hand_landmarks:
             draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
             draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
