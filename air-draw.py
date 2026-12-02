@@ -34,6 +34,7 @@ def main():
     canvas = np.zeros_like(frame)
     previous_point = None
     brush_color = (255, 255, 255)
+    brush_size = 16
 
 
     while True:
@@ -47,6 +48,8 @@ def main():
         frame = cv.flip(frame, 1)
         rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+
+        hovering_colors = False
 
         result = detector.detect(mp_image)
         if result.hand_landmarks:
@@ -66,17 +69,22 @@ def main():
             pinching = distance < 70  #the space between the index finger and the thumb
             print(pinching)
 
+            hovering_colors = (
+                10 <= index_x <= 110
+                and 80 <= index_y <= 130
+            )
+
             # Finger Colors, Index: Cyan, Thumb: magenta
             draw_landmark(frame, index_x, index_y, (255, 255, 0))
             draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
 
-            if pinching:
+            if pinching and not hovering_colors:
                 current_point = (index_x, index_y)
                 if previous_point is not None:
-                    cv.line(canvas, previous_point, current_point, brush_color, 16)
+                    cv.line(canvas, previous_point, current_point, brush_color, brush_size)
 
                 else:
-                    draw_landmark(canvas, index_x, index_y, brush_color)
+                    cv.circle(canvas, current_point, brush_size // 2, brush_color, -1)
 
                 previous_point = current_point
             else:  
@@ -87,14 +95,7 @@ def main():
 
         # copy the drawing so pointers don't leave permanent markings
         canvas_preview = canvas.copy()
-
-        hovering_colors = False
-
-        if result.hand_landmarks:
-            hovering_colors = (
-                10 <= index_x <= 110
-                and 80 <= index_y <= 130
-            )
+        cv.putText(canvas_preview, f'Brush size; {brush_size} - smaller,  = larger', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
 
         button_color = (110, 110, 110) if hovering_colors else (70, 70, 70)
 
@@ -129,6 +130,12 @@ def main():
             previous_point = None
         elif key == ord('4'):
             brush_color = (255, 0, 0)      # Blue
+            previous_point = None
+        elif key == ord('-'):
+            brush_size = max(2,brush_size - 2)
+            previous_point = None
+        elif key == ord('='):
+            brush_size = min(60, brush_size + 2)
             previous_point = None
 
     # When everything is finished release the camera
