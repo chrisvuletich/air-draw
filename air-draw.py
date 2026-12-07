@@ -100,7 +100,7 @@ def main():
         canvas_preview = canvas.copy()
         #temp tool
         tool_name = 'Eraser' if erasing else 'Brush'
-        cv.putText(canvas_preview, f'Brush size; {brush_size} - smaller,  = larger', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
+        cv.putText(canvas_preview, f'{tool_name} size; {brush_size} - smaller,  = larger | e: toggle', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
 
         button_color = (110, 110, 110) if hovering_colors else (70, 70, 70)
 
@@ -110,7 +110,10 @@ def main():
         cv.putText(canvas_preview, 'Colors', (20, 112), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
 
         if result.hand_landmarks:
-            draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
+            if erasing:
+                cv.circle(canvas_preview, (index_x, index_y), brush_size // 2, (255, 255, 255), 1, cv.LINE_AA)
+            else:
+                draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
             draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
 
         # Display the frame
