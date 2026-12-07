@@ -36,6 +36,8 @@ def main():
     brush_color = (255, 255, 255)
     brush_size = 16
 
+    erasing = False
+
 
     while True:
 
@@ -80,11 +82,12 @@ def main():
 
             if pinching and not hovering_colors:
                 current_point = (index_x, index_y)
+                drawing_color = (0, 0, 0) if erasing else brush_color
                 if previous_point is not None:
-                    cv.line(canvas, previous_point, current_point, brush_color, brush_size)
+                    cv.line(canvas, previous_point, current_point, drawing_color, brush_size)
 
                 else:
-                    cv.circle(canvas, current_point, brush_size // 2, brush_color, -1)
+                    cv.circle(canvas, current_point, brush_size // 2, drawing_color, -1)
 
                 previous_point = current_point
             else:  
@@ -95,6 +98,8 @@ def main():
 
         # copy the drawing so pointers don't leave permanent markings
         canvas_preview = canvas.copy()
+        #temp tool
+        tool_name = 'Eraser' if erasing else 'Brush'
         cv.putText(canvas_preview, f'Brush size; {brush_size} - smaller,  = larger', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
 
         button_color = (110, 110, 110) if hovering_colors else (70, 70, 70)
@@ -136,6 +141,9 @@ def main():
             previous_point = None
         elif key == ord('='):
             brush_size = min(60, brush_size + 2)
+            previous_point = None
+        elif key == ord('e'):
+            erasing = not erasing
             previous_point = None
 
     # When everything is finished release the camera
