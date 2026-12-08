@@ -39,7 +39,7 @@ def main():
     brush_size = 16
 
     erasing = False
-
+    show_menu = False
 
     while True:
 
@@ -53,16 +53,12 @@ def main():
         rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
 
-        hovering_colors = False
-
         result = detector.detect(mp_image)
         if result.hand_landmarks:
-            wrist = result.hand_landmarks[0][0] # second selects landmark
             index_tip = result.hand_landmarks[0][8] # index finger
             thumb_tip = result.hand_landmarks[0][4] # thumb
-            height, width, channels = frame.shape
+            height, width = frame.shape[:2]
 
-            wrist_x, wrist_y = detect_landmark(wrist, width, height)
             thumb_x, thumb_y = detect_landmark(thumb_tip, width, height)
             index_x, index_y = detect_landmark(index_tip, width, height)
 
@@ -71,18 +67,12 @@ def main():
             distance = (dx**2 + dy**2)**0.5 # pythagorean theorem to find the hypotenuse
 
             pinching = distance < 70  #the space between the index finger and the thumb
-            print(pinching)
-
-            hovering_colors = (
-                10 <= index_x <= 110
-                and 80 <= index_y <= 130
-            )
 
             # Finger Colors, Index: Cyan, Thumb: magenta
             draw_landmark(frame, index_x, index_y, (255, 255, 0))
             draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
 
-            if pinching and not hovering_colors:
+            if pinching and not show_menu:
                 current_point = (index_x, index_y)
                 drawing_color = (0, 0, 0) if erasing else brush_color
                 if previous_point is not None:
@@ -100,16 +90,8 @@ def main():
 
         # copy the drawing so pointers don't leave permanent markings
         canvas_preview = canvas.copy()
-        #temp tool
         tool_name = 'Eraser' if erasing else 'Brush'
         cv.putText(canvas_preview, f'{tool_name} size; {brush_size} - smaller,  = larger | e: toggle', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
-
-        button_color = (110, 110, 110) if hovering_colors else (70, 70, 70)
-
-        # color menu button: top left corner to bottom right corner
-        cv.rectangle(canvas_preview, (10, 80), (110, 130), button_color, -1)
-
-        cv.putText(canvas_preview, 'Colors', (20, 112), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
 
         if result.hand_landmarks:
             if erasing:
@@ -117,6 +99,25 @@ def main():
             else:
                 draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
             draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
+
+        if show_menu:
+            menu_lines = [
+                'AIR DRAW - CONTROLS',
+                'Pinch: draw or erase',
+                '1: White   2: Red   3:Green   4:Blue',
+                '-/=: Decrease / increase tool size',
+                'E: Switch brush / eraser',
+                'C: Clear canvas',
+                'S: Save artwork as PNG',
+                'M: Close this menu',
+                'Q: Quit',
+                'Drawing paused while menu is open'
+            ]
+
+            for row, text in enumerate(menu_lines):
+                cv.putText(canvas_preview, text, (20, 55 + row * 30), cv.FONT_HERSHEY_SIMPLEX, .75, (255, 255, 255), 1, cv.LINE_AA)
+        else:
+            cv.putText(canvas_preview, 'M: Controls', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
 
         # Display the frame
         cv.imshow('frame', frame)
@@ -156,14 +157,17 @@ def main():
                 output_dir.mkdir(exist_ok=True)
 
                 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-                output_path = output_dir / f'airdwar_{timestamp}.png'
+                output_path = output_dir / f'airdraw_{timestamp}.png'
 
                 if cv.imwrite(str(output_path), canvas):
                     print(f'Saved artwork: {output_path}')
                 else:
                     print('Could not save artwork')
             except (OSError, cv.error) as error:
-                print(f'Cound not save artowrk: {error}')
+                print(f'Could not save artowrk: {error}')
+        elif key == ord('m'):
+            show_menu = not show_menu
+            previous_point = None
 
     # When everything is finished release the camera
     camera.release()
