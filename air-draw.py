@@ -42,6 +42,8 @@ def main():
 
         erasing = False
         show_menu = False
+        index_mode = False
+        marker_down = False
 
         while True:
 
@@ -74,7 +76,9 @@ def main():
                 draw_landmark(frame, index_x, index_y, (255, 255, 0))
                 draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
 
-                if pinching and not show_menu:
+                wants_to_draw = marker_down if index_mode else pinching
+
+                if wants_to_draw and not show_menu:
                     current_point = (index_x, index_y)
                     drawing_color = (0, 0, 0) if erasing else brush_color
                     if previous_point is not None:
@@ -89,6 +93,7 @@ def main():
 
             else:
                 previous_point = None
+                marker_down = False
 
             # copy the drawing so pointers don't leave permanent markings
             canvas_preview = canvas.copy()
@@ -106,6 +111,8 @@ def main():
                 menu_lines = [
                     'AIR DRAW - CONTROLS',
                     'Pinch: draw or erase',
+                    'I: Switch pinch / index mode',
+                    'Space: Marker up / down in index mode',
                     '1: White   2: Red   3:Green   4:Blue',
                     '-/=: Decrease / increase tool size',
                     'E: Switch brush / eraser',
@@ -120,6 +127,12 @@ def main():
                     cv.putText(canvas_preview, text, (20, 55 + row * 30), cv.FONT_HERSHEY_SIMPLEX, .75, (255, 255, 255), 1, cv.LINE_AA)
             else:
                 cv.putText(canvas_preview, 'M: Controls', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
+                if index_mode:
+                    marker_state = 'DOWN' if marker_down else 'UP'
+                    mode_text = f'Index mode | Marker {marker_state} | Space: toggle'
+                else:
+                    mode_text = 'Pinch mode | I: switch mode'
+                cv.putText(canvas_preview, mode_text, (10, 90), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
 
             # Display the frame
             cv.imshow('frame', frame)
@@ -169,6 +182,14 @@ def main():
                     print(f'Could not save artwork: {error}')
             elif key == ord('m'):
                 show_menu = not show_menu
+                marker_down = False
+                previous_point = None
+            elif key == ord('i'):
+                index_mode = not index_mode
+                marker_down = False
+                previous_point = None
+            elif key == ord(' ') and index_mode and not show_menu:
+                marker_down = not marker_down
                 previous_point = None
 
     finally:
