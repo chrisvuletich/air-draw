@@ -1,6 +1,8 @@
 import cv2 as cv
 import mediapipe as mp
 import numpy as np
+from pathlib import Path
+from datetime import datetime
 
 def open_camera():
     camera = cv.VideoCapture(0)
@@ -148,6 +150,20 @@ def main():
         elif key == ord('e'):
             erasing = not erasing
             previous_point = None
+        elif key == ord('s'):
+            try:
+                output_dir = Path(__file__).resolve().parent / 'artwork'
+                output_dir.mkdir(exist_ok=True)
+
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+                output_path = output_dir / f'airdwar_{timestamp}.png'
+
+                if cv.imwrite(str(output_path), canvas):
+                    print(f'Saved artwork: {output_path}')
+                else:
+                    print('Could not save artwork')
+            except (OSError, cv.error) as error:
+                print(f'Cound not save artowrk: {error}')
 
     # When everything is finished release the camera
     camera.release()
