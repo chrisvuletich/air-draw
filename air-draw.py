@@ -22,156 +22,160 @@ def draw_landmark(frame, x, y, color):
 
 def main():
     camera = open_camera()
-    ret, frame = camera.read()
-    if not ret:
-        print("Can not get video stream (frame). Exiting......")
-        camera.release()
-        cv.destroyAllWindows()
-        return 
+    detector = None
 
-    detector = mp.tasks.vision.HandLandmarker.create_from_model_path(
-        "hand_landmarker.task"
-    )
-
-    canvas = np.zeros_like(frame)
-    previous_point = None
-    brush_color = (255, 255, 255)
-    brush_size = 16
-
-    erasing = False
-    show_menu = False
-
-    while True:
-
+    try:
         ret, frame = camera.read()
-        # If frame read correctly ret set to True
         if not ret:
             print("Can not get video stream (frame). Exiting......")
-            break
+            return
 
-        frame = cv.flip(frame, 1)
-        rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+        model_path = Path(__file__).resolve().parent / 'hand_landmarker.task'
+        detector = mp.tasks.vision.HandLandmarker.create_from_model_path(
+            str(model_path)
+        )
 
-        result = detector.detect(mp_image)
-        if result.hand_landmarks:
-            index_tip = result.hand_landmarks[0][8] # index finger
-            thumb_tip = result.hand_landmarks[0][4] # thumb
-            height, width = frame.shape[:2]
+        canvas = np.zeros_like(frame)
+        previous_point = None
+        brush_color = (255, 255, 255)
+        brush_size = 16
 
-            thumb_x, thumb_y = detect_landmark(thumb_tip, width, height)
-            index_x, index_y = detect_landmark(index_tip, width, height)
+        erasing = False
+        show_menu = False
 
-            dx = index_x - thumb_x
-            dy = index_y - thumb_y
-            distance = (dx**2 + dy**2)**0.5 # pythagorean theorem to find the hypotenuse
+        while True:
 
-            pinching = distance < 70  #the space between the index finger and the thumb
+            ret, frame = camera.read()
+            # If frame read correctly ret set to True
+            if not ret:
+                print("Can not get video stream (frame). Exiting......")
+                break
 
-            # Finger Colors, Index: Cyan, Thumb: magenta
-            draw_landmark(frame, index_x, index_y, (255, 255, 0))
-            draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
+            frame = cv.flip(frame, 1)
+            rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
 
-            if pinching and not show_menu:
-                current_point = (index_x, index_y)
-                drawing_color = (0, 0, 0) if erasing else brush_color
-                if previous_point is not None:
-                    cv.line(canvas, previous_point, current_point, drawing_color, brush_size)
+            result = detector.detect(mp_image)
+            if result.hand_landmarks:
+                index_tip = result.hand_landmarks[0][8] # index finger
+                thumb_tip = result.hand_landmarks[0][4] # thumb
+                height, width = frame.shape[:2]
 
-                else:
-                    cv.circle(canvas, current_point, brush_size // 2, drawing_color, -1)
+                thumb_x, thumb_y = detect_landmark(thumb_tip, width, height)
+                index_x, index_y = detect_landmark(index_tip, width, height)
 
-                previous_point = current_point
-            else:  
+                dx = index_x - thumb_x
+                dy = index_y - thumb_y
+                distance = (dx**2 + dy**2)**0.5 # pythagorean theorem to find the hypotenuse
+
+                pinching = distance < 70  #the space between the index finger and the thumb
+
+                # Finger Colors, Index: Cyan, Thumb: magenta
+                draw_landmark(frame, index_x, index_y, (255, 255, 0))
+                draw_landmark(frame, thumb_x, thumb_y, (255, 0, 255))
+
+                if pinching and not show_menu:
+                    current_point = (index_x, index_y)
+                    drawing_color = (0, 0, 0) if erasing else brush_color
+                    if previous_point is not None:
+                        cv.line(canvas, previous_point, current_point, drawing_color, brush_size)
+
+                    else:
+                        cv.circle(canvas, current_point, brush_size // 2, drawing_color, -1)
+
+                    previous_point = current_point
+                else:  
+                    previous_point = None
+
+            else:
                 previous_point = None
 
-        else:
-            previous_point = None
+            # copy the drawing so pointers don't leave permanent markings
+            canvas_preview = canvas.copy()
+            tool_name = 'Eraser' if erasing else 'Brush'
+            cv.putText(canvas_preview, f'{tool_name} size; {brush_size} - smaller,  = larger | e: toggle', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
 
-        # copy the drawing so pointers don't leave permanent markings
-        canvas_preview = canvas.copy()
-        tool_name = 'Eraser' if erasing else 'Brush'
-        cv.putText(canvas_preview, f'{tool_name} size; {brush_size} - smaller,  = larger | e: toggle', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
-
-        if result.hand_landmarks:
-            if erasing:
-                cv.circle(canvas_preview, (index_x, index_y), brush_size // 2, (255, 255, 255), 1, cv.LINE_AA)
-            else:
-                draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
-            draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
-
-        if show_menu:
-            menu_lines = [
-                'AIR DRAW - CONTROLS',
-                'Pinch: draw or erase',
-                '1: White   2: Red   3:Green   4:Blue',
-                '-/=: Decrease / increase tool size',
-                'E: Switch brush / eraser',
-                'C: Clear canvas',
-                'S: Save artwork as PNG',
-                'M: Close this menu',
-                'Q: Quit',
-                'Drawing paused while menu is open'
-            ]
-
-            for row, text in enumerate(menu_lines):
-                cv.putText(canvas_preview, text, (20, 55 + row * 30), cv.FONT_HERSHEY_SIMPLEX, .75, (255, 255, 255), 1, cv.LINE_AA)
-        else:
-            cv.putText(canvas_preview, 'M: Controls', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
-
-        # Display the frame
-        cv.imshow('frame', frame)
-        cv.imshow('canvas', canvas_preview)
-
-        key = cv.waitKey(1)
-
-        if key == ord('q'):
-            break
-        elif key == ord('c'):
-            canvas.fill(0)
-            previous_point = None
-        elif key == ord('1'):
-            brush_color = (255, 255, 255)  # White
-            previous_point = None
-        elif key == ord('2'):
-            brush_color = (0, 0, 255)      # Red
-            previous_point = None
-        elif key == ord('3'):
-            brush_color = (0, 255, 0)      # Green
-            previous_point = None
-        elif key == ord('4'):
-            brush_color = (255, 0, 0)      # Blue
-            previous_point = None
-        elif key == ord('-'):
-            brush_size = max(2,brush_size - 2)
-            previous_point = None
-        elif key == ord('='):
-            brush_size = min(60, brush_size + 2)
-            previous_point = None
-        elif key == ord('e'):
-            erasing = not erasing
-            previous_point = None
-        elif key == ord('s'):
-            try:
-                output_dir = Path(__file__).resolve().parent / 'artwork'
-                output_dir.mkdir(exist_ok=True)
-
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-                output_path = output_dir / f'airdraw_{timestamp}.png'
-
-                if cv.imwrite(str(output_path), canvas):
-                    print(f'Saved artwork: {output_path}')
+            if result.hand_landmarks:
+                if erasing:
+                    cv.circle(canvas_preview, (index_x, index_y), brush_size // 2, (255, 255, 255), 1, cv.LINE_AA)
                 else:
-                    print('Could not save artwork')
-            except (OSError, cv.error) as error:
-                print(f'Could not save artowrk: {error}')
-        elif key == ord('m'):
-            show_menu = not show_menu
-            previous_point = None
+                    draw_landmark(canvas_preview, index_x, index_y, (255, 255, 0))
+                draw_landmark(canvas_preview, thumb_x, thumb_y, (255, 0, 255))
 
-    # When everything is finished release the camera
-    camera.release()
-    cv.destroyAllWindows()
+            if show_menu:
+                menu_lines = [
+                    'AIR DRAW - CONTROLS',
+                    'Pinch: draw or erase',
+                    '1: White   2: Red   3:Green   4:Blue',
+                    '-/=: Decrease / increase tool size',
+                    'E: Switch brush / eraser',
+                    'C: Clear canvas',
+                    'S: Save artwork as PNG',
+                    'M: Close this menu',
+                    'Q: Quit',
+                    'Drawing paused while menu is open'
+                ]
+
+                for row, text in enumerate(menu_lines):
+                    cv.putText(canvas_preview, text, (20, 55 + row * 30), cv.FONT_HERSHEY_SIMPLEX, .75, (255, 255, 255), 1, cv.LINE_AA)
+            else:
+                cv.putText(canvas_preview, 'M: Controls', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
+
+            # Display the frame
+            cv.imshow('frame', frame)
+            cv.imshow('canvas', canvas_preview)
+
+            key = cv.waitKey(1)
+
+            if key == ord('q'):
+                break
+            elif key == ord('c'):
+                canvas.fill(0)
+                previous_point = None
+            elif key == ord('1'):
+                brush_color = (255, 255, 255)  # White
+                previous_point = None
+            elif key == ord('2'):
+                brush_color = (0, 0, 255)      # Red
+                previous_point = None
+            elif key == ord('3'):
+                brush_color = (0, 255, 0)      # Green
+                previous_point = None
+            elif key == ord('4'):
+                brush_color = (255, 0, 0)      # Blue
+                previous_point = None
+            elif key == ord('-'):
+                brush_size = max(2,brush_size - 2)
+                previous_point = None
+            elif key == ord('='):
+                brush_size = min(60, brush_size + 2)
+                previous_point = None
+            elif key == ord('e'):
+                erasing = not erasing
+                previous_point = None
+            elif key == ord('s'):
+                try:
+                    output_dir = Path(__file__).resolve().parent / 'artwork'
+                    output_dir.mkdir(exist_ok=True)
+
+                    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+                    output_path = output_dir / f'airdraw_{timestamp}.png'
+
+                    if cv.imwrite(str(output_path), canvas):
+                        print(f'Saved artwork: {output_path}')
+                    else:
+                        print('Could not save artwork')
+                except (OSError, cv.error) as error:
+                    print(f'Could not save artwork: {error}')
+            elif key == ord('m'):
+                show_menu = not show_menu
+                previous_point = None
+
+    finally:
+        camera.release()
+        cv.destroyAllWindows()
+        if detector is not None:
+            detector.close()
 
 if __name__ == "__main__":
     main()
