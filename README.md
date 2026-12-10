@@ -12,6 +12,7 @@ An optional index mode lets you position your finger freely and use Space to lif
 - Adjustable brush and eraser size, from 2 to 60 pixels.
 - Eraser outline to preview the area you will erase.
 - On-screen controls menu that pauses drawing.
+- Black, live camera, and foggy camera drawing backgrounds.
 - PNG export of your artwork without cursors or interface text.
 
 ## Setup
@@ -47,7 +48,7 @@ py -m venv .venv
 Install the versions used during development:
 
 ```bash
-python -m pip install mediapipe==0.10.21 opencv-contrib-python==4.11.0.86 numpy==1.26.4
+python -m pip install -r requirements.txt
 ```
 
 The `opencv-contrib-python` package provides the `cv2` import and desktop windows. Keep the included `hand_landmarker.task` model beside `air-draw.py`.
@@ -88,9 +89,12 @@ Focus an OpenCV window before using the keyboard. Use lowercase letters and tap 
 | `c` | Clear the canvas immediately |
 | `s` | Save artwork as a PNG |
 | `m` | Show / hide controls; drawing pauses while open |
+| `5` / `6` / `7` (menu open) | Select black / live camera / foggy camera background |
 | `q` | Quit |
 
 Brush and eraser share a size setting. Clearing removes the drawing without changing your selected color or tool. Quitting does not automatically save.
+
+Press `m` to open controls and settings, choose `5` for black, `6` for the live camera, or `7` for a blurred, translucent-looking camera background, then press `m` again to draw. Switching backgrounds preserves your artwork. Strokes stay fixed on screen; they do not follow your face. Erasing reveals the selected background. PNG saves include the selected background.
 
 ## Saved artwork
 
@@ -100,21 +104,10 @@ Pressing `s` creates an `artwork/` folder beside the script if needed and saves 
 artwork/airdraw_20261208_193045_123456.png
 ```
 
-The terminal reports the saved path or an error. Exports contain the colored strokes on a black background, without webcam footage, pointers, menus, or status labels.
+The terminal reports the saved path or an error. Exports contain the colored strokes over the selected black, live camera, or foggy camera background, without pointers, menus, or status labels. Camera modes capture the camera frame shown when you press `s`.
 
 ## How it works
 
 OpenCV captures and mirrors each webcam frame. MediaPipe detects hand landmarks, and the application converts the index and thumb positions into pixel coordinates. A pinch is detected from the distance between the fingertips. Consecutive index positions are joined with lines on a persistent NumPy canvas.
 
-The canvas preview is copied each frame before adding temporary cursors and text. Saving uses the original canvas. Erasing paints black onto that canvas. The application processes the first detected hand.
-
-## Limitations and troubleshooting
-
-- **Wobbly strokes or missed pinches:** use even lighting, keep your hand in view, and avoid rapid movement. The current version has no position smoothing and uses a fixed 70-pixel pinch threshold, so sensitivity varies with hand distance and camera resolution.
-- **Camera will not open:** check camera permissions and whether another application is using it. The script currently opens camera index `0`.
-- **Keys do not respond:** focus one of the OpenCV windows. Holding a toggle key can repeat the action.
-- **Index mode stops after your hand leaves view:** this is intentional. Bring your hand back and tap Space to lower the marker again.
-- **Model cannot be found:** confirm `hand_landmarker.task` is beside the script.
-- **Package installation fails:** check your Python version and platform against the pinned packages. Do not copy a virtual environment between computers; create a new one.
-
-The current interface uses separate camera and canvas windows. Camera-background drawing, image backgrounds, and additional brush styles are outside this version.
+The artwork is composited with the selected background each frame, then copied before adding temporary cursors and text. Saving uses the composite without interface overlays. Erasing paints black onto the stroke canvas, revealing the selected background in the composite. The application processes the first detected hand.

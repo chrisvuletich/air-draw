@@ -20,6 +20,19 @@ def detect_landmark(landmark, width, height):
 def draw_landmark(frame, x, y, color):
     cv.circle(frame, (x, y), 8, (color), -1)
 
+def drawing_preview(canvas, camera_frame, background):
+    if background == 'Black':
+        return canvas.copy()
+
+    preview = camera_frame.copy()
+    if background == 'Foggy':
+        preview = cv.GaussianBlur(preview, (21, 21), 0)
+        preview = cv.addWeighted(preview, 0.5, np.full_like(preview, 210), 0.5, 0)
+
+    strokes = np.any(canvas != 0, axis=2)
+    preview[strokes] = canvas[strokes]
+    return preview
+
 def main():
     camera = open_camera()
     detector = None
@@ -44,6 +57,7 @@ def main():
         show_menu = False
         index_mode = False
         marker_down = False
+        background = 'Black'
 
         while True:
 
@@ -54,6 +68,7 @@ def main():
                 break
 
             frame = cv.flip(frame, 1)
+            camera_frame = frame.copy()
             rgb_frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
 
@@ -96,7 +111,9 @@ def main():
                 marker_down = False
 
             # copy the drawing so pointers don't leave permanent markings
-            canvas_preview = canvas.copy()
+            artwork_preview = drawing_preview(canvas, camera_frame, background)
+            canvas_preview = artwork_preview.copy()
+            cv.rectangle(canvas_preview, (0, 0), (canvas_preview.shape[1] - 1, 105), (30, 30, 30), -1)
             tool_name = 'Eraser' if erasing else 'Brush'
             cv.putText(canvas_preview, f'{tool_name} size; {brush_size} - smaller,  = larger | e: toggle', (10,30), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255,255,255), 1, cv.LINE_AA)
 
@@ -109,7 +126,9 @@ def main():
 
             if show_menu:
                 menu_lines = [
-                    'AIR DRAW - CONTROLS',
+                    'AIR DRAW - CONTROLS / SETTINGS',
+                    f'Background: {background}',
+                    '5: Black   6: Camera   7: Foggy',
                     'Pinch: draw or erase',
                     'I: Switch pinch / index mode',
                     'Space: Marker up / down in index mode',
@@ -123,10 +142,11 @@ def main():
                     'Drawing paused while menu is open'
                 ]
 
+                cv.rectangle(canvas_preview, (0, 0), (canvas_preview.shape[1] - 1, min(canvas_preview.shape[0] - 1, 25 + len(menu_lines) * 26)), (30, 30, 30), -1)
                 for row, text in enumerate(menu_lines):
-                    cv.putText(canvas_preview, text, (20, 55 + row * 30), cv.FONT_HERSHEY_SIMPLEX, .75, (255, 255, 255), 1, cv.LINE_AA)
+                    cv.putText(canvas_preview, text, (10, 25 + row * 26), cv.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 1, cv.LINE_AA)
             else:
-                cv.putText(canvas_preview, 'M: Controls', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
+                cv.putText(canvas_preview, f'M: Controls / Settings | Background: {background}', (10, 60), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv.LINE_AA)
                 if index_mode:
                     marker_state = 'DOWN' if marker_down else 'UP'
                     mode_text = f'Index mode | Marker {marker_state} | Space: toggle'
@@ -157,6 +177,10 @@ def main():
             elif key == ord('4'):
                 brush_color = (255, 0, 0)      # Blue
                 previous_point = None
+            elif show_menu and key in (ord('5'), ord('6'), ord('7')):
+                background = {ord('5'): 'Black', ord('6'): 'Camera', ord('7'): 'Foggy'}[key]
+                marker_down = False
+                previous_point = None
             elif key == ord('-'):
                 brush_size = max(2,brush_size - 2)
                 previous_point = None
@@ -174,7 +198,7 @@ def main():
                     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
                     output_path = output_dir / f'airdraw_{timestamp}.png'
 
-                    if cv.imwrite(str(output_path), canvas):
+                    if cv.imwrite(str(output_path), artwork_preview):
                         print(f'Saved artwork: {output_path}')
                     else:
                         print('Could not save artwork')
