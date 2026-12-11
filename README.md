@@ -21,7 +21,7 @@ The demo is sped up to approximately 1.67×; the application runs in real time.
 
 ## Setup
 
-Use **64-bit Python 3.12** for the setup below, a working webcam, and a desktop session that can display OpenCV windows. The pinned MediaPipe version provides Python 3.9–3.12 packages; Python 3.13 and newer are not supported by this setup. Live drawing and a fresh dependency installation have been tested on macOS with Python 3.9.6. Python 3.12 setup and Windows/Linux webcam behavior have not yet been verified here. See the [release checklist](docs/release-checklist.md) for validation details.
+Use **64-bit Python 3.12** for the setup below, a working webcam, and a desktop session that can display OpenCV windows. The pinned MediaPipe version provides Python 3.9–3.12 packages; Python 3.13 and newer are not supported by this setup. Live drawing and a fresh dependency installation have been tested on macOS with Python 3.9.6. Python 3.12 setup and Windows/Linux webcam behavior have not yet been verified here.
 
 Clone the repository:
 
@@ -140,8 +140,6 @@ Run the camera-free regression checks from the repository root:
 ```bash
 python -m unittest discover -s tests -v
 ```
-
-For release review and the final live-camera checks, see [the release checklist](docs/release-checklist.md).
 
 ## License and credits
 
