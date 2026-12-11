@@ -20,6 +20,12 @@ def detect_landmark(landmark, width, height):
 def draw_landmark(frame, x, y, color):
     cv.circle(frame, (x, y), 8, (color), -1)
 
+def can_draw(point, size, width, height):
+    # Keep the whole brush below the status bar and inside the canvas.
+    x, y = point
+    radius = size // 2 + 1
+    return radius <= x < width - radius and 105 + radius < y < height - radius
+
 def drawing_preview(canvas, camera_frame, background):
     if background == 'Black':
         return canvas.copy()
@@ -93,7 +99,7 @@ def main():
 
                 wants_to_draw = marker_down if index_mode else pinching
 
-                if wants_to_draw and not show_menu:
+                if wants_to_draw and not show_menu and can_draw((index_x, index_y), brush_size, width, height):
                     current_point = (index_x, index_y)
                     drawing_color = (0, 0, 0) if erasing else brush_color
                     if previous_point is not None:
